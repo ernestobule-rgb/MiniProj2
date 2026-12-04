@@ -1,0 +1,847 @@
+{
+  "info": {
+    "name": "MiniProj2 — Patrocinadores e Especialistas (Animalec)",
+    "description": "Pedidos às rotas novas da API do Animalec. Correr pela ordem: o login guarda o token e o primeiro pedido de animais guarda animal_id e animal_group. Os pedidos de criação guardam sponsor_id e expert_id para os seguintes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "animal_id",
+      "value": ""
+    },
+    {
+      "key": "animal_group",
+      "value": ""
+    },
+    {
+      "key": "sponsor_id",
+      "value": ""
+    },
+    {
+      "key": "expert_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Autenticação e animais",
+      "item": [
+        {
+          "name": "Login (admin/admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "description": "Devolve o token no cabeçalho Authorization da resposta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.headers.get('Authorization'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar animais",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/animals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "animals"
+              ]
+            },
+            "description": "Guarda o primeiro animal para os pedidos seguintes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "const a = pm.response.json().body[0];",
+                  "pm.collectionVariables.set('animal_id', a._id);",
+                  "pm.collectionVariables.set('animal_group', a.group);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Patrocinadores",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ]
+            },
+            "description": "Filtros opcionais: type, level, animal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar por nível",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors?level=gold",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ],
+              "query": [
+                {
+                  "key": "level",
+                  "value": "gold"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ]
+            },
+            "description": "201, cabeçalho Location e registo criado. 409 se o e-mail já existir.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fundação Mar Azul\",\n  \"type\": \"nonprofit\",\n  \"level\": \"silver\",\n  \"animals\": [\n    \"{{animal_id}}\"\n  ],\n  \"start_date\": \"2026-11-01\",\n  \"email\": \"contacto@marazul.example\",\n  \"website\": \"https://marazul.example\",\n  \"message\": \"Protegemos rios e zonas húmidas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('sponsor_id', pm.response.json().body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar sem animais (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ]
+            },
+            "description": "Pelo menos um animal.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fundação Mar Azul\",\n  \"type\": \"nonprofit\",\n  \"level\": \"silver\",\n  \"animals\": [],\n  \"start_date\": \"2026-11-01\",\n  \"email\": \"outro@marazul.example\",\n  \"website\": \"https://marazul.example\",\n  \"message\": \"Protegemos rios e zonas húmidas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com e-mail repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fundação Mar Azul\",\n  \"type\": \"nonprofit\",\n  \"level\": \"silver\",\n  \"animals\": [\n    \"{{animal_id}}\"\n  ],\n  \"start_date\": \"2026-11-01\",\n  \"email\": \"contacto@marazul.example\",\n  \"website\": \"https://marazul.example\",\n  \"message\": \"Protegemos rios e zonas húmidas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter um",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors/{{sponsor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors",
+                "{{sponsor_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar (PUT com o registo completo)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors/{{sponsor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors",
+                "{{sponsor_id}}"
+              ]
+            },
+            "description": "Validado com as mesmas regras do POST. Os campos opcionais ausentes são removidos. Devolve 200 com o registo atualizado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fundação Mar Azul\",\n  \"type\": \"nonprofit\",\n  \"level\": \"gold\",\n  \"animals\": [\n    \"{{animal_id}}\"\n  ],\n  \"start_date\": \"2026-11-01\",\n  \"email\": \"contacto@marazul.example\",\n  \"website\": \"https://marazul.example\",\n  \"message\": \"Protegemos rios e zonas húmidas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nível atualizado', () => pm.expect(pm.response.json().body.level).to.eql('gold'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patrocinadores de um animal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/animals/{{animal_id}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "animals",
+                "{{animal_id}}",
+                "sponsors"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remover",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors/{{sponsor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors",
+                "{{sponsor_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obter removido (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sponsors/{{sponsor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors",
+                "{{sponsor_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Especialistas",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts"
+              ]
+            },
+            "description": "Filtros opcionais: scope, group, title."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com âmbito de grupo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts"
+              ]
+            },
+            "description": "scope = group: group obrigatório e animals vazio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helena Cossa\",\n  \"title\": \"phd\",\n  \"specialty\": \"Conservação\",\n  \"scope\": \"group\",\n  \"group\": \"{{animal_group}}\",\n  \"institution\": \"Universidade de exemplo\",\n  \"country\": \"Moçambique\",\n  \"email\": \"helena.cossa@ue.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('expert_id', pm.response.json().body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com grupo e animais (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts"
+              ]
+            },
+            "description": "Nunca os dois.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helena Cossa\",\n  \"title\": \"phd\",\n  \"specialty\": \"Conservação\",\n  \"scope\": \"group\",\n  \"group\": \"{{animal_group}}\",\n  \"institution\": \"Universidade de exemplo\",\n  \"country\": \"Moçambique\",\n  \"email\": \"x@ue.example\",\n  \"animals\": [\n    \"{{animal_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar com âmbito de animais sem animais (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helena Cossa\",\n  \"title\": \"phd\",\n  \"specialty\": \"Conservação\",\n  \"scope\": \"animals\",\n  \"group\": \"\",\n  \"institution\": \"Universidade de exemplo\",\n  \"country\": \"Moçambique\",\n  \"email\": \"y@ue.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar para animais específicos (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts/{{expert_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts",
+                "{{expert_id}}"
+              ]
+            },
+            "description": "O grupo é removido do registo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helena Cossa\",\n  \"title\": \"phd\",\n  \"specialty\": \"Conservação\",\n  \"scope\": \"animals\",\n  \"group\": \"\",\n  \"institution\": \"Universidade de exemplo\",\n  \"country\": \"Moçambique\",\n  \"email\": \"helena.cossa@ue.example\",\n  \"animals\": [\n    \"{{animal_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Âmbito animals sem grupo', () => { const e = pm.response.json().body; pm.expect(e.scope).to.eql('animals'); pm.expect(e.group).to.be.undefined; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Especialistas de um animal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/animals/{{animal_id}}/experts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "animals",
+                "{{animal_id}}",
+                "experts"
+              ]
+            },
+            "description": "Uma consulta com $or: os do grupo do animal e os que o têm na lista."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remover",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/experts/{{expert_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "experts",
+                "{{expert_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Sem token (401)",
+      "item": [
+        {
+          "name": "Listar patrocinadores sem token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sponsors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sponsors"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

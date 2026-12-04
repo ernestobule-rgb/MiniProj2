@@ -4,8 +4,10 @@
   "description": "API advanced book",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node app.js"
+    "start": "node app.js",
+    "seed": "node scripts/seed.js",
+    "api-test": "node scripts/api-test.js",
+    "api-axios": "node scripts/api-axios.js"
   },
   "author": "CFP, DGC",
   "license": "ISC",
@@ -37,5 +39,8 @@
     "jsonwebtoken": "^8.5.1",
     "mongoose": "^5.7.12",
     "nodemailer": "^6.3.1"
+  },
+  "devDependencies": {
+    "axios": "^1.22.0"
   }
 }

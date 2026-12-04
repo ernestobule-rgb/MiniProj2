@@ -91,6 +91,42 @@
           </b-card>
         </b-col>
       </b-row>
+
+      <!-- MiniProj2: patrocinadores e especialistas deste animal -->
+      <b-row class="mt-4 mb-5">
+        <b-col md="6">
+          <h4><i class="fas fa-handshake"></i> Patrocinadores</h4>
+          <p v-if="sponsors.length === 0" class="text-muted">Este animal ainda não tem patrocinadores.</p>
+          <b-media v-for="sponsor in sponsors" :key="sponsor._id" class="mb-3 text-left">
+            <template v-slot:aside>
+              <RecordAvatar :src="sponsor.logo" :name="sponsor.name" :size="56" />
+            </template>
+            <h5 class="mb-1">
+              <a v-if="sponsor.website" :href="sponsor.website" target="_blank" rel="noopener">{{ sponsor.name }}</a>
+              <span v-else>{{ sponsor.name }}</span>
+              <small class="text-muted"> · {{ levels[sponsor.level] }}</small>
+            </h5>
+            <p v-if="sponsor.message" class="mb-0"><em>«{{ sponsor.message }}»</em></p>
+          </b-media>
+        </b-col>
+        <b-col md="6">
+          <h4><i class="fas fa-user-graduate"></i> Especialistas</h4>
+          <p v-if="experts.length === 0" class="text-muted">Nenhum especialista acompanha este animal.</p>
+          <b-media v-for="expert in experts" :key="expert._id" class="mb-3 text-left">
+            <template v-slot:aside>
+              <RecordAvatar :src="expert.photo" :name="expert.name" :size="56" />
+            </template>
+            <h5 class="mb-1">{{ titles[expert.title] }} {{ expert.name }}</h5>
+            <p class="mb-0">
+              {{ expert.specialty }}, {{ expert.institution }}
+              <br />
+              <small class="text-muted">
+                {{ expert.scope === "group" ? "Especialista do grupo " + expert.group : "Acompanha este animal" }}
+              </small>
+            </p>
+          </b-media>
+        </b-col>
+      </b-row>
     </b-container>
   </section>
 </template>
@@ -98,16 +134,25 @@
 <script>
 import HeaderPage from "@/components/HeaderPage.vue";
 import { EDIT_ANIMAL } from "@/store/animals/animal.constants";
+import RecordAvatar from "@/components/RecordAvatar.vue";
+import { FETCH_ANIMAL_SPONSORS } from "@/store/sponsors/sponsor.constants";
+import { FETCH_ANIMAL_EXPERTS } from "@/store/experts/expert.constants";
+import { SPONSOR_LEVELS, EXPERT_TITLES } from "@/labels";
 import { mapGetters } from "vuex";
 export default {
   name: "Animal",
   components: {
-    HeaderPage
+    HeaderPage,
+    RecordAvatar
   },
   data: function() {
     return {
       animal: "",
-      comment: ""
+      comment: "",
+      sponsors: [],
+      experts: [],
+      levels: SPONSOR_LEVELS,
+      titles: EXPERT_TITLES
     };
   },
   computed: {
@@ -191,6 +236,17 @@ export default {
   },
   created() {
     this.animal = this.getAnimalsById(this.$route.params.animalId);
+
+    // MiniProj2: GET /animals/:id/sponsors e GET /animals/:id/experts
+    const id = this.$route.params.animalId;
+    this.$store.dispatch(`sponsor/${FETCH_ANIMAL_SPONSORS}`, id).then(
+      sponsors => (this.sponsors = sponsors),
+      err => this.$alert(`${err.message}`, "Erro", "error")
+    );
+    this.$store.dispatch(`expert/${FETCH_ANIMAL_EXPERTS}`, id).then(
+      experts => (this.experts = experts),
+      err => this.$alert(`${err.message}`, "Erro", "error")
+    );
   }
 };
 </script>

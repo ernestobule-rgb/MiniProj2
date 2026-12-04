@@ -77,6 +77,9 @@
 
 <script>
 import { FETCH_ANIMALS, REMOVE_ANIMAL } from "@/store/animals/animal.constants";
+import { FETCH_ANIMAL_SPONSORS } from "@/store/sponsors/sponsor.constants";
+import { FETCH_ANIMAL_EXPERTS } from "@/store/experts/expert.constants";
+import { SPONSOR_LEVELS, animalPhoto, escapeHtml } from "@/labels";
 import HeaderPage from "@/components/HeaderPage.vue";
 import { mapGetters } from "vuex";
 
@@ -115,30 +118,48 @@ export default {
       else return 0;
     },
 
+    // MiniProj2: a ficha do animal mostra também os patrocinadores e os especialistas
     viewAnimal(id) {
       const animal = this.animals.find(animal => animal._id === id);
 
-      this.$fire({
-        title: animal.name,
-        html: this.generateTemplate(animal),
-        imageUrl: animal.links[0].url,
-        imageWidth: 400,
-        imageHeight: 200,
-        imageAlt: "Imagem desconhecida"
-      });
+      Promise.all([
+        this.$store.dispatch(`sponsor/${FETCH_ANIMAL_SPONSORS}`, id),
+        this.$store.dispatch(`expert/${FETCH_ANIMAL_EXPERTS}`, id)
+      ]).then(
+        ([sponsors, experts]) => {
+          this.$fire({
+            title: animal.name,
+            html: this.generateTemplate(animal, sponsors, experts),
+            imageUrl: animalPhoto(animal) || undefined,
+            imageWidth: 400,
+            imageHeight: 200,
+            imageAlt: "Imagem desconhecida"
+          });
+        },
+        err => this.$alert(`${err.message}`, "Erro", "error")
+      );
     },
 
-    generateTemplate(animal) {
+    generateTemplate(animal, sponsors, experts) {
       let response = `
-          <h4>Grupo:</b> ${animal.group}</h4>
-          <h5>(nível:</b> ${animal.level})</h5>
+          <h4>Grupo: ${animal.group}</h4>
+          <h5>(nível: ${animal.level})</h5>
           <p>${animal.description}</p> 
           <p>Elementos multimédia:
         `;
       for (const link of animal.links) {
-        response += ` <a href='${link.url}' target='_blank'>${link.types}</a>`;
+        if (link.url) response += ` <a href='${link.url}' target='_blank'>${link.types}</a>`;
       }
       response += `</p><p>Comentários: ${animal.comments.length} Avaliações: ${animal.evaluation.length}</p> `;
+
+      const sponsorList = sponsors
+        .map(sponsor => `${escapeHtml(sponsor.name)} (${SPONSOR_LEVELS[sponsor.level]})`)
+        .join(", ");
+      const expertList = experts
+        .map(expert => `${escapeHtml(expert.name)}, ${escapeHtml(expert.specialty)} (${expert.scope === "group" ? "grupo" : "animal específico"})`)
+        .join("<br>");
+      response += `<p><b>Patrocinadores:</b> ${sponsorList || "nenhum"}</p>`;
+      response += `<p><b>Especialistas:</b><br>${expertList || "nenhum"}</p>`;
       return response;
     },
     removeAnimal(id) {

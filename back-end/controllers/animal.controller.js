@@ -1,3 +1,5 @@
+const Sponsor = require('../models/sponsor.model');
+const Expert = require('../models/expert.model');
 const Animal = require('../models/animal.model');
 const {
     validationResult
@@ -68,7 +70,19 @@ exports.delete = (req, res) => {
     }, (error, result) => {
         if (error) throw error;
         if (result.deletedCount <= 0) return res.status(AnimalMessages.error.e0.http).send(AnimalMessages.error.e0);
-        return res.status(AnimalMessages.success.s3.http).send(AnimalMessages.success.s3);
+
+        // MiniProj2: retira o animal removido das listas de patrocinadores e especialistas
+        const removed = { $pull: { animals: req.params.id } };
+        Promise.all([
+            Sponsor.updateMany({ animals: req.params.id }, removed),
+            Expert.updateMany({ animals: req.params.id }, removed)
+        ]).then(
+            () => res.status(AnimalMessages.success.s3.http).send(AnimalMessages.success.s3),
+            error => {
+                console.error(error);
+                return res.status(AnimalMessages.success.s3.http).send(AnimalMessages.success.s3);
+            }
+        );
 
     });
 }

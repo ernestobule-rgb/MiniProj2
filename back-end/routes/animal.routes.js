@@ -31,4 +31,14 @@ router.route('/:id')
     .put(AuthController.checkAuth, [param("id").isMongoId()], AnimalController.update)
     .delete(AuthController.checkAuth, [param("id").isMongoId()], AnimalController.delete);
 
+// MiniProj2: patrocinadores e especialistas de um animal
+const SponsorController = require("../controllers/sponsor.controller");
+const ExpertController = require("../controllers/expert.controller");
+
+router.route("/:id/sponsors")
+    .get(AuthController.checkAuth, [param("id").isMongoId()], SponsorController.getByAnimal);
+
+router.route("/:id/experts")
+    .get(AuthController.checkAuth, [param("id").isMongoId()], ExpertController.getByAnimal);
+
 module.exports = router;

@@ -54,6 +54,8 @@ exports.checkAuth = (req, res, callback) => {
     if (!token) return res.status(AuthMessages.error.e1.http).send(AuthMessages.error.e1);
 
     let payload = JWT.decode(token);
+    // MiniProj2: um token mal formado devolve 401 em vez de um erro 500
+    if (!payload || !payload.pk) return res.status(AuthMessages.error.e1.http).send(AuthMessages.error.e1);
 
     User.findOne({
         "auth.public_key": payload.pk
@@ -71,4 +73,13 @@ exports.checkAuth = (req, res, callback) => {
 
     });
 
+};
+
+// MiniProj2: só o administrador pode criar, alterar ou remover patrocinadores e especialistas.
+// Usar depois de checkAuth, que coloca o utilizador autenticado em req.user.
+exports.checkAdmin = (req, res, callback) => {
+    if (!req.user || req.user.type !== "admin") {
+        return res.status(AuthMessages.error.e2.http).send(AuthMessages.error.e2);
+    }
+    return callback();
 };
