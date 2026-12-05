@@ -23,7 +23,7 @@
             >QUIZZES</b-nav-item
           >
           <b-nav-item to="#contacts">CONTACTOS</b-nav-item>
-          <div v-if="isUserLoggedIn">
+          <div v-if="isUserLoggedIn" class="d-lg-flex align-items-center">
             <div v-if="getUserType === 'user'">
               <b-nav-item :to="{ name: 'profile' }">
                 <img
@@ -42,6 +42,10 @@
             <div v-else>
               <b-nav-item :to="{ name: 'admin' }">ADMIN</b-nav-item>
             </div>
+            <!-- MiniProj2: terminar a sessão a partir de qualquer página (administrador ou utilizador) -->
+            <b-nav-item @click="logout()" title="Terminar a sessão">
+              <i class="fas fa-sign-out-alt"></i> SAIR
+            </b-nav-item>
           </div>
           <div v-else>
             <b-nav-item :to="{ name: 'login' }">LOGIN</b-nav-item>
@@ -54,7 +58,25 @@
 
 <script>
 import { mapGetters } from "vuex";
+import { AUTH_LOGOUT_SUCCESS } from "@/store/auth/auth.constants";
+import router from "@/router";
+
 export default {
+  methods: {
+    // Mesmo comportamento do LOGOUT da página de perfil do livro
+    logout() {
+      this.$confirm("Se sim, clique em OK", "Queres mesmo sair do Animalec?", "warning", {
+        confirmButtonText: "OK",
+        cancelButtonText: "Cancelar"
+      }).then(
+        () => {
+          this.$store.commit(`auth/${AUTH_LOGOUT_SUCCESS}`);
+          if (this.$route.name !== "home") router.push({ name: "home" });
+        },
+        () => {}
+      );
+    }
+  },
   computed: {
     ...mapGetters(["getUserLevelByPoints"]),
     ...mapGetters("auth", [

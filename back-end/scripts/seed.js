@@ -7,7 +7,8 @@
  * 1. Cria o utilizador admin (palavra-passe admin) se ainda não existir.
  * 2. Se a coleção animals estiver vazia, cria os animais de exemplo do livro (sem fotografias).
  *    Quem copiou a base de dados do livro para a máquina local mantém os animais originais.
- * 3. Cria patrocinadores e especialistas fictícios ligados aos animais existentes.
+ * 3. Cria patrocinadores e especialistas fictícios ligados aos animais existentes
+ *    (cada exemplo indica vários animais e usa os que existirem na base de dados).
  */
 const mongoose = require("mongoose");
 const CONFIG = require("../config/config");
@@ -44,14 +45,14 @@ const SAMPLE_SPONSORS = [
     {
         name: "Associação Asas Livres", type: "nonprofit", level: "silver",
         email: "geral@asaslivres.example", website: "https://asaslivres.example",
-        start_date: "2025-09-15", animals: ["pardal"],
+        start_date: "2025-09-15", animals: ["pardal", "águia", "pinguim"],
         message: "Promovemos a observação e a proteção das aves urbanas."
     },
     {
-        name: "Clínica Patas & Companhia", type: "company", level: "bronze",
-        email: "info@patasecompanhia.example",
-        start_date: "2026-01-10", animals: ["gato", "cão"],
-        message: "Cuidamos de animais domésticos há mais de dez anos."
+        name: "Associação Rios Limpos", type: "nonprofit", level: "bronze",
+        email: "geral@rioslimpos.example",
+        start_date: "2026-01-10", animals: ["rã", "truta", "salmão", "crocodilo"],
+        message: "Protegemos rios, lagos e as espécies que deles dependem."
     }
 ];
 
@@ -127,10 +128,15 @@ const run = async () => {
     }
 
     const animals = await Animal.find({}, "name group");
-    const byName = new Map(animals.map(animal => [normalize(animal.name), animal._id]));
+    // Cada animal é encontrado pela primeira palavra do nome: "leão" corresponde a "Leão" e a "Leão-africano"
+    const firstWord = name => normalize(name).split(/[\s-]+/)[0];
+    const byName = new Map();
+    for (const animal of animals) {
+        if (!byName.has(firstWord(animal.name))) byName.set(firstWord(animal.name), animal._id);
+    }
     const groups = await Animal.distinct("group");
     const groupOf = wanted => groups.find(group => normalize(group) === normalize(wanted));
-    const idsOf = names => names.map(name => byName.get(normalize(name))).filter(Boolean);
+    const idsOf = names => names.map(name => byName.get(firstWord(name))).filter(Boolean);
 
     if (reset) {
         await Sponsor.deleteMany({});

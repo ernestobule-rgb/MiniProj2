@@ -1,90 +1,388 @@
-# MiniProj2 — Animalec com Patrocinadores e Especialistas
+# MiniProj2 — Animalec: Patrocinadores e Especialistas
 
 Unidade curricular **Programação Web Avançada**\
 Mestrado em Engenharia Informática e Tecnologia Web — Universidade Aberta
 
 **Autor:** José Ernesto Constantino Bule
 
-## Objetivo
+O Animalec é a aplicação pedagógica sobre animais desenvolvida no livro recomendado da unidade curricular (Queirós & Portela, 2020). Este repositório contém a aplicação completa, com back-end e front-end, alargada com duas entidades novas planeadas na Tarefa 3.1 b) ([wireframes, mockups e protótipo](https://github.com/ernestobule-rgb/Tarefa_3.1b)):
 
-Replicar localmente o Animalec, a aplicação do livro recomendado (Queirós & Portela, 2020), e acrescentar-lhe as duas entidades planeadas na Tarefa 3.1 b) ([repositório](https://github.com/ernestobule-rgb/Tarefa_3.1b)):
+- **Patrocinadores** (*sponsors*): empresas, organizações ou particulares que apoiam um ou mais animais;
+- **Especialistas** (*experts*): especialistas científicos que acompanham todo um grupo de animais (por exemplo, as aves) ou apenas animais escolhidos (por exemplo, o leão e o tigre).
 
-- **Patrocinadores** (*sponsors*): entidades que apoiam um ou mais animais;
-- **Especialistas** (*experts*): especialistas científicos que acompanham todo um grupo de animais ou apenas animais escolhidos.
-
-| Parte | Tecnologia | Endereço |
+| Parte | Tecnologia | Endereço local |
 | --- | --- | --- |
-| Back-end (API REST) | Node.js, Express, Mongoose, express-validator, JWT | `http://localhost:8080` |
-| Front-end | Vue 2, Vue Router, Vuex, BootstrapVue | `http://localhost:8081` |
-| Base de dados | MongoDB local | `mongodb://127.0.0.1:27017/test` |
+| API REST | Node.js, Express, Mongoose, express-validator, JWT | `http://localhost:8080` |
+| Aplicação web | Vue 2, Vue Router, Vuex, BootstrapVue | `http://localhost:8081` |
+| Base de dados | MongoDB | `mongodb://127.0.0.1:27017/test` |
 
-## O que foi acrescentado
+## Funcionalidades novas
 
-| Camada | Patrocinadores | Especialistas |
+### Back-office do administrador
+
+- **Barra de navegação:** opção **SAIR**, que termina a sessão (com confirmação) a partir de qualquer página, tanto para o administrador como para os outros utilizadores.
+- **Página de gestão:** dois cartões novos, **Patrocinadores** e **Especialistas**, ao lado dos de utilizadores, animais, quizzes e questões, cada um com o número de registos.
+- **Listas:**
+  - tabela ordenável por nome, com logótipo ou fotografia (ou as iniciais, quando não há imagem);
+  - pesquisa por texto;
+  - filtro por nível (patrocinadores) ou por grupo de animais (especialistas);
+  - contador de resultados ("N de M") e mensagem própria quando a pesquisa não encontra registos;
+  - ações **EDITAR**, **VER** (ficha numa janela modal) e **REMOVER** (com confirmação).
+- **Formulários de adicionar e editar:**
+  - campos agrupados por tema (Identificação, Patrocínio ou Âmbito, Contactos);
+  - escolha de animais organizada por grupo;
+  - validação no navegador, com um resumo dos erros no topo do formulário;
+  - no especialista, a escolha do **âmbito** mostra a lista de grupos ou a lista de animais, e o formulário indica os animais que pertencem ao grupo escolhido.
+- **Gestão de animais:** a ficha de cada animal (VER) apresenta os seus patrocinadores e os especialistas que o acompanham.
+
+### Página do animal
+
+A página pública de cada animal (`/animals/:animalId`) passa a ter duas secções:
+
+- **Patrocinadores:** nome, ligação ao website, nível e mensagem;
+- **Especialistas:** título académico, especialidade, instituição e a forma como acompanham o animal (pelo grupo ou como animal específico).
+
+### API REST
+
+- CRUD completo de patrocinadores e de especialistas;
+- consulta dos patrocinadores e dos especialistas de um animal;
+- validação de todos os dados no servidor, com mensagens de erro por campo;
+- operações de escrita reservadas ao administrador.
+
+## Modelo de dados
+
+```mermaid
+erDiagram
+    SPONSOR }o--|{ ANIMAL : "apoia (animals)"
+    EXPERT }o--o{ ANIMAL : "acompanha (scope = animals)"
+    EXPERT }o..o{ ANIMAL : "acompanha todo o grupo (scope = group)"
+```
+
+Um patrocinador apoia um ou mais animais, e um animal pode ter vários patrocinadores (relação N:N). Um especialista liga-se aos animais de uma de duas formas, consoante o **âmbito** (`scope`):
+
+- **`group`:** acompanha todos os animais de um grupo, incluindo os que venham a ser registados mais tarde;
+- **`animals`:** acompanha apenas os animais escolhidos.
+
+### Patrocinador (`sponsors`)
+
+| Campo | Tipo | Regra |
 | --- | --- | --- |
-| Modelo (Mongoose) | `models/sponsor.model.js` | `models/expert.model.js` |
-| Mensagens | `messages/sponsor.messages.js` | `messages/expert.messages.js` |
-| Controlador | `controllers/sponsor.controller.js` | `controllers/expert.controller.js` |
-| Rotas e validação | `routes/sponsor.routes.js` | `routes/expert.routes.js` |
-| Serviço (fetch) | `src/api/sponsor.service.js` | `src/api/expert.service.js` |
-| Módulo Vuex | `src/store/sponsors/` | `src/store/experts/` |
-| Vistas | `src/views/sponsors/` (lista, adicionar, editar) | `src/views/experts/` (lista, adicionar, editar) |
-| Formulário | `src/components/SponsorForm.vue` | `src/components/ExpertForm.vue` |
+| `name` | Texto | Obrigatório, até 80 caracteres |
+| `type` | Lista fechada | `company` (Empresa), `nonprofit` (Organização sem fins lucrativos), `individual` (Particular) |
+| `level` | Lista fechada | `bronze`, `silver` (Prata), `gold` (Ouro) |
+| `animals` | Lista de animais | Pelo menos um animal existente |
+| `start_date` | Data | Obrigatório ("Patrocinador desde") |
+| `email` | E-mail | Obrigatório e único |
+| `website`, `logo` | URL | Opcionais |
+| `message` | Texto | Opcional, até 300 caracteres |
 
-Componentes partilhados: `AnimalPicker.vue` (escolha de animais por grupo) e `RecordAvatar.vue` (logótipo ou fotografia, com as iniciais quando não há imagem).
+### Especialista (`experts`)
 
-Integração com o que já existia:
+| Campo | Tipo | Regra |
+| --- | --- | --- |
+| `name` | Texto | Obrigatório, até 80 caracteres |
+| `title` | Lista fechada | `bachelor` (Licenciado/a), `master` (Mestre), `phd` (Doutor/a) |
+| `specialty` | Texto | Obrigatório (por exemplo, Ornitologia) |
+| `scope` | `group` ou `animals` | Obrigatório |
+| `group` | Texto | Obrigatório só com `scope = group`; tem de ser um grupo existente nos animais |
+| `animals` | Lista de animais | Obrigatório só com `scope = animals`: pelo menos um animal existente |
+| `institution` | Texto | Obrigatório |
+| `country` | Texto | Opcional |
+| `email` | E-mail | Obrigatório e único |
+| `profile`, `photo` | URL | Opcionais (perfil científico, como ORCID, e fotografia) |
+| `biography` | Texto | Opcional, até 400 caracteres |
 
-- **Página de administração:** dois cartões novos, Patrocinadores e Especialistas, com o número de registos;
-- **Listas:** ordenação por nome, pesquisa, filtro (nível nos patrocinadores, grupo nos especialistas), contador "N de M" e ações EDITAR, VER e REMOVER, com confirmação antes de remover;
-- **Formulários:** validação no navegador, com um resumo de erros no topo; no especialista, o âmbito mostra a lista de grupos ou a lista de animais;
-- **Gestão de animais:** a ficha (VER) de cada animal mostra os patrocinadores e os especialistas;
-- **Página pública do animal** (`/animals/:animalId`): secções Patrocinadores e Especialistas.
+Um especialista nunca fica ligado ao grupo e aos animais ao mesmo tempo: com `scope = group`, a lista `animals` vem vazia; com `scope = animals`, o campo `group` vem vazio.
 
-## Estrutura do repositório
+Na base de dados guardam-se códigos (`gold`, `phd`); a interface apresenta as etiquetas em português.
+
+## API REST
+
+Todas as rotas exigem o token obtido no login (`POST /auth`), enviado no cabeçalho `Authorization`, como nas restantes rotas do Animalec. Criar, alterar e remover exige um utilizador do tipo `admin`.
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/sponsors` | Lista ordenada por nome; filtros opcionais `type`, `level` e `animal` |
+| POST | `/sponsors` | Cria um patrocinador |
+| GET | `/sponsors/:id` | Obtém um patrocinador |
+| PUT | `/sponsors/:id` | Atualiza um patrocinador (registo completo) |
+| DELETE | `/sponsors/:id` | Remove um patrocinador |
+| GET | `/experts` | Lista ordenada por nome; filtros opcionais `scope`, `group` e `title` |
+| POST | `/experts` | Cria um especialista |
+| GET | `/experts/:id` | Obtém um especialista |
+| PUT | `/experts/:id` | Atualiza um especialista (registo completo) |
+| DELETE | `/experts/:id` | Remove um especialista |
+| GET | `/animals/:id/sponsors` | Patrocinadores de um animal |
+| GET | `/animals/:id/experts` | Especialistas que acompanham um animal |
+
+| Código | Significado |
+| --- | --- |
+| 200 | Sucesso; `body` contém o registo ou a lista |
+| 201 | Registo criado; `body` contém o registo e o cabeçalho `Location` indica o seu endereço |
+| 400 | Dados ou identificador inválidos; `body` contém a lista de erros por campo (`param`, `msg`) |
+| 401 | Token em falta ou inválido |
+| 403 | Operação reservada ao administrador |
+| 404 | Patrocinador, especialista ou animal inexistente |
+| 409 | Já existe um registo com o mesmo e-mail |
+
+As respostas seguem o formato das mensagens do Animalec (`http`, `code`, `type`, `body`). Cada patrocinador ou especialista vem acompanhado dos dados principais dos seus animais (`name`, `group` e `links`).
+
+**Exemplo — criar um especialista que acompanha todo o grupo dos mamíferos:**
+
+```http
+POST /experts
+Authorization: <token>
+Content-Type: application/json
+
+{
+  "name": "Helena Cossa",
+  "title": "phd",
+  "specialty": "Conservação",
+  "scope": "group",
+  "group": "mamifero",
+  "animals": [],
+  "institution": "Universidade de exemplo",
+  "email": "helena.cossa@ue.example"
+}
+```
+
+### Comportamento da API
+
+| Tema | Comportamento |
+| --- | --- |
+| Validação | Regras do express-validator em cada rota, iguais no POST e no PUT. A validação do especialista é condicional: depende do âmbito (`scope`) |
+| Atualização (PUT) | O cliente envia o registo completo. Os campos opcionais ausentes são removidos do registo, e a resposta devolve o registo atualizado |
+| Especialistas de um animal | Uma só consulta reúne os especialistas do grupo do animal e os que o acompanham diretamente (`$or`) |
+| Campos aceites | Só se gravam os campos do modelo; `_id`, `__v` ou outros campos enviados pelo cliente são ignorados |
+| Filtros | Só se aceitam valores de texto na *query string*, o que impede operadores como `level[$ne]=x` |
+| Remoção de um animal | O animal sai automaticamente das listas dos patrocinadores e especialistas |
+
+## Organização do código
+
+O repositório contém todos os ficheiros do projeto original do livro e os ficheiros desenvolvidos no MiniProj2. As pastas `node_modules`, criadas pelo `npm install`, não fazem parte do repositório.
+
+Legenda: **[novo]** ficheiro ou pasta criados no MiniProj2; **[alterado]** ficheiro do livro modificado no MiniProj2; sem marca, ficheiro do livro sem alterações.
 
 ```text
 MiniProj2/
-├── README.md
-├── back-end/                   # API do livro + novas entidades
-│   ├── config/config.js        # base de dados local, sem credenciais
-│   ├── controllers/  messages/  models/  routes/
-│   └── scripts/
-│       ├── seed.js             # dados de exemplo (npm run seed)
-│       ├── api-test.js         # teste da API com fetch (npm run api-test)
-│       └── api-axios.js        # a mesma API com axios (npm run api-axios)
-├── front-end/                  # aplicação Vue do livro + novas vistas
-└── postman/
-    └── MiniProj2.postman_collection.json
+├── back-end/
+│   ├── assets/
+│   │   └── images/
+│   │       ├── logo.png
+│   │       └── logo_email.png
+│   ├── config/
+│   │   └── config.js  [alterado]
+│   ├── controllers/
+│   │   ├── animal.controller.js  [alterado]
+│   │   ├── auth.controller.js  [alterado]
+│   │   ├── email.controller.js
+│   │   ├── expert.controller.js  [novo]
+│   │   ├── home.controller.js
+│   │   ├── question.controller.js
+│   │   ├── quiz.controller.js
+│   │   ├── sponsor.controller.js  [novo]
+│   │   ├── user.controller.js
+│   │   └── userlevel.controller.js
+│   ├── init/
+│   │   ├── db.js
+│   │   ├── middleware.js
+│   │   └── router.js  [alterado]
+│   ├── messages/
+│   │   ├── animal.messages.js
+│   │   ├── auth.messages.js  [alterado]
+│   │   ├── email.messages.js
+│   │   ├── expert.messages.js  [novo]
+│   │   ├── question.messages.js
+│   │   ├── quiz.messages.js
+│   │   ├── sponsor.messages.js  [novo]
+│   │   ├── user.messages.js
+│   │   └── userlevel.messages.js
+│   ├── models/
+│   │   ├── animal.model.js
+│   │   ├── expert.model.js  [novo]
+│   │   ├── question.model.js
+│   │   ├── quiz.model.js
+│   │   ├── sponsor.model.js  [novo]
+│   │   ├── user.model.js
+│   │   └── userlevel.model.js
+│   ├── routes/
+│   │   ├── animal.routes.js  [alterado]
+│   │   ├── auth.routes.js
+│   │   ├── common.validators.js  [novo]
+│   │   ├── email.routes.js
+│   │   ├── expert.routes.js  [novo]
+│   │   ├── home.routes.js
+│   │   ├── question.routes.js
+│   │   ├── quiz.routes.js
+│   │   ├── sponsor.routes.js  [novo]
+│   │   ├── user.routes.js
+│   │   └── userlevel.routes.js
+│   ├── scripts/  [novo]
+│   │   ├── api-axios.js  [novo]
+│   │   ├── api-test.js  [novo]
+│   │   ├── reset-admin.js  [novo]
+│   │   └── seed.js  [novo]
+│   ├── views/
+│   │   ├── email.hbs
+│   │   └── home.hbs
+│   ├── .gitignore
+│   ├── app.js
+│   ├── package-lock.json  [alterado]
+│   ├── package.json  [alterado]
+│   ├── Procfile
+│   └── README.md
+├── front-end/
+│   ├── db/
+│   │   ├── db copy.json
+│   │   └── db.json
+│   ├── public/
+│   │   ├── css/
+│   │   │   ├── all.css
+│   │   │   └── animalec.css
+│   │   ├── js/
+│   │   │   ├── animalec.js
+│   │   │   ├── bootstrap.bundle.js
+│   │   │   ├── jquery.easing.js
+│   │   │   └── jquery.js
+│   │   ├── animalec.ico
+│   │   └── index.html  [alterado]
+│   ├── src/
+│   │   ├── api/
+│   │   │   ├── animal.service.js
+│   │   │   ├── auth.service.js
+│   │   │   ├── config.js  [alterado]
+│   │   │   ├── email.service.js
+│   │   │   ├── expert.service.js  [novo]
+│   │   │   ├── question.service.js
+│   │   │   ├── quiz.service.js
+│   │   │   ├── request.js  [novo]
+│   │   │   ├── sponsor.service.js  [novo]
+│   │   │   └── user.service.js
+│   │   ├── assets/
+│   │   │   ├── avatars/
+│   │   │   │   ├── cao.png
+│   │   │   │   ├── leao.png
+│   │   │   │   ├── macaco.png
+│   │   │   │   ├── sapo.png
+│   │   │   │   └── tigre.png
+│   │   │   ├── animalec.png
+│   │   │   ├── animalec2.png
+│   │   │   └── animalec_line.png
+│   │   ├── components/
+│   │   │   ├── AdminOptionBox.vue  [alterado]
+│   │   │   ├── Animal.vue
+│   │   │   ├── AnimalPicker.vue  [novo]
+│   │   │   ├── ExpertForm.vue  [novo]
+│   │   │   ├── HeaderPage.vue
+│   │   │   ├── NavBar.vue  [alterado]
+│   │   │   ├── QuizBox.vue
+│   │   │   ├── RecordAvatar.vue  [novo]
+│   │   │   └── SponsorForm.vue  [novo]
+│   │   ├── router/
+│   │   │   └── index.js  [alterado]
+│   │   ├── store/
+│   │   │   ├── animals/
+│   │   │   │   ├── animal.constants.js
+│   │   │   │   └── animal.module.js
+│   │   │   ├── auth/
+│   │   │   │   ├── auth.constants.js
+│   │   │   │   └── auth.module.js  [alterado]
+│   │   │   ├── experts/  [novo]
+│   │   │   │   ├── expert.constants.js  [novo]
+│   │   │   │   └── expert.module.js  [novo]
+│   │   │   ├── questions/
+│   │   │   │   ├── question.constants.js
+│   │   │   │   └── question.module.js
+│   │   │   ├── quizzes/
+│   │   │   │   ├── quiz.constants.js
+│   │   │   │   └── quiz.module.js
+│   │   │   ├── sponsors/  [novo]
+│   │   │   │   ├── sponsor.constants.js  [novo]
+│   │   │   │   └── sponsor.module.js  [novo]
+│   │   │   ├── users/
+│   │   │   │   ├── user.constants.js
+│   │   │   │   └── user.module.js
+│   │   │   ├── constants.js
+│   │   │   ├── index.js  [alterado]
+│   │   │   └── module.js
+│   │   ├── views/
+│   │   │   ├── animals/
+│   │   │   │   ├── AddAnimal.vue
+│   │   │   │   ├── EditAnimal.vue
+│   │   │   │   └── ListAnimals.vue  [alterado]
+│   │   │   ├── experts/  [novo]
+│   │   │   │   ├── AddExpert.vue  [novo]
+│   │   │   │   ├── EditExpert.vue  [novo]
+│   │   │   │   └── ListExperts.vue  [novo]
+│   │   │   ├── questions/
+│   │   │   │   ├── AddQuestion.vue
+│   │   │   │   ├── EditQuestion.vue
+│   │   │   │   └── ListQuestions.vue
+│   │   │   ├── quizzes/
+│   │   │   │   ├── AddQuiz.vue
+│   │   │   │   ├── EditQuiz.vue
+│   │   │   │   └── ListQuizzes.vue
+│   │   │   ├── sponsors/  [novo]
+│   │   │   │   ├── AddSponsor.vue  [novo]
+│   │   │   │   ├── EditSponsor.vue  [novo]
+│   │   │   │   └── ListSponsors.vue  [novo]
+│   │   │   ├── users/
+│   │   │   │   ├── AddUser.vue
+│   │   │   │   ├── EditUser.vue
+│   │   │   │   └── ListUsers.vue
+│   │   │   ├── Admin.vue  [alterado]
+│   │   │   ├── Animal.vue  [alterado]
+│   │   │   ├── Animals.vue
+│   │   │   ├── EditProfile.vue
+│   │   │   ├── Error404.vue
+│   │   │   ├── Help.vue
+│   │   │   ├── Home.vue
+│   │   │   ├── Login.vue
+│   │   │   ├── Profile.vue
+│   │   │   ├── Quiz.vue
+│   │   │   ├── Quizzes.vue
+│   │   │   ├── Ranking.vue
+│   │   │   └── Register.vue
+│   │   ├── App.vue
+│   │   ├── labels.js  [novo]
+│   │   └── main.js
+│   ├── .gitignore
+│   ├── babel.config.js
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── README.md
+│   └── vue.config.js  [alterado]
+├── postman/  [novo]
+│   └── MiniProj2.postman_collection.json  [novo]
+├── .gitignore  [novo]
+└── README.md  [novo]
 ```
+
+As entidades novas seguem a organização do Animalec em cada camada:
+
+| Camada | Responsabilidade |
+| --- | --- |
+| Modelo | Esquema Mongoose, listas fechadas e referências aos animais |
+| Rotas | Endereços, autenticação, permissão de administrador e regras de validação |
+| Controlador | Consultas à base de dados e respostas com as mensagens do módulo `messages` |
+| Serviço (front-end) | Pedidos à API com `fetch` e tradução dos códigos de erro em mensagens |
+| Módulo Vuex | Estado das listas e ações de listar, adicionar, editar e remover |
+| Vistas e componentes | Listas, formulários reutilizados em adicionar e editar, e secções na página do animal |
 
 ## Instalação e execução
 
-Requisitos: [Node.js](https://nodejs.org) 18 ou superior (testado com a versão 22) e [MongoDB Community Server](https://www.mongodb.com/try/download/community) a correr na máquina local. O Studio 3T é opcional.
+Requisitos: [Node.js](https://nodejs.org) 18 ou superior e [MongoDB Community Server](https://www.mongodb.com/try/download/community) a correr na máquina local.
 
-### 1. Base de dados
-
-O back-end liga-se a `mongodb://127.0.0.1:27017/test`. Para usar outra base de dados, define-se a variável de ambiente `MONGODB_URI`.
-
-Há duas formas de ter dados:
-
-- **Cópia da base de dados do livro:** no Studio 3T, copiar as coleções `animals`, `users`, `quizzes`, `questions` e `user_levels` para a base de dados `test` local;
-- **Dados de exemplo:** o passo 2 cria o utilizador `admin` e, se a coleção `animals` estiver vazia, oito animais de exemplo.
-
-### 2. Back-end
+**1. API** (primeiro terminal):
 
 ```bash
 cd back-end
 npm install
-npm run seed      # admin/admin, animais (se faltarem), 3 patrocinadores e 4 especialistas fictícios
+npm run seed      # utilizador admin, animais (se não existirem), patrocinadores e especialistas de exemplo
 npm start         # http://localhost:8080
 ```
 
-O `npm run seed` só acrescenta o que falta. Com `npm run seed -- --reset`, apaga os patrocinadores e especialistas existentes e cria os de exemplo de novo.
-
-### 3. Front-end
-
-Noutro terminal:
+**2. Aplicação web** (segundo terminal):
 
 ```bash
 cd front-end
@@ -94,148 +392,27 @@ npm run serve     # http://localhost:8081
 
 Entrar com o utilizador **`admin`** e a palavra-passe **`admin`** e abrir **ADMIN** na barra de navegação.
 
-### 4. Testar a API (opcional)
-
-Com o back-end a correr:
-
-```bash
-cd back-end
-npm run api-test    # 31 pedidos com fetch; cada linha mostra o código obtido e o esperado
-npm run api-axios   # consultas com a biblioteca axios
-```
-
-A coleção `postman/MiniProj2.postman_collection.json` importa-se no Postman (File › Import) e corre-se pela ordem: o login guarda o token, e os pedidos seguintes usam-no.
-
-## API — novas rotas
-
-Todas as rotas exigem o token devolvido pelo login (`POST /auth`), no cabeçalho `Authorization`, como nas rotas do livro. Criar, alterar e remover exige um utilizador do tipo `admin`.
-
-| Método | Rota | Descrição | Respostas |
-| --- | --- | --- | --- |
-| GET | `/sponsors` | Lista, ordenada por nome. Filtros: `type`, `level`, `animal` | 200 |
-| POST | `/sponsors` | Cria um patrocinador | 201, 400, 403, 409 |
-| GET | `/sponsors/:id` | Obtém um patrocinador | 200, 400, 404 |
-| PUT | `/sponsors/:id` | Substitui o registo (registo completo) | 200, 400, 403, 404, 409 |
-| DELETE | `/sponsors/:id` | Remove | 200, 400, 403, 404 |
-| GET | `/experts` | Lista, ordenada por nome. Filtros: `scope`, `group`, `title` | 200 |
-| POST | `/experts` | Cria um especialista | 201, 400, 403, 409 |
-| GET | `/experts/:id` | Obtém um especialista | 200, 400, 404 |
-| PUT | `/experts/:id` | Substitui o registo (registo completo) | 200, 400, 403, 404, 409 |
-| DELETE | `/experts/:id` | Remove | 200, 400, 403, 404 |
-| GET | `/animals/:id/sponsors` | Patrocinadores de um animal | 200, 400, 404 |
-| GET | `/animals/:id/experts` | Especialistas que acompanham um animal | 200, 400, 404 |
-
-Sem token, ou com um token inválido, todas devolvem 401.
-
-| Código | Significado |
+| Comando (em `back-end`) | Função |
 | --- | --- |
-| 200 / 201 | Sucesso; o corpo (`body`) traz o registo ou a lista. O 201 inclui o cabeçalho `Location` |
-| 400 | Dados ou identificador inválidos; `body` traz a lista de erros (`param`, `msg`) |
-| 401 | Token em falta ou inválido |
-| 403 | A operação exige um administrador |
-| 404 | Registo ou animal inexistente |
-| 409 | Já existe um registo com o mesmo e-mail |
+| `npm run seed` | Cria o que falta: utilizador `admin`, oito animais de exemplo (só se a coleção estiver vazia), 3 patrocinadores e 4 especialistas |
+| `npm run seed -- --reset` | Apaga e volta a criar os patrocinadores e especialistas de exemplo |
+| `node scripts/reset-admin.js` | Define a palavra-passe do utilizador `admin` como `admin` |
 
-As respostas seguem o formato das mensagens do livro (`http`, `code`, `type`, `body`). Os animais de cada registo vêm com `name`, `group` e `links` (`populate`).
+A base de dados pode ser alterada com a variável de ambiente `MONGODB_URI`, e o endereço da API usado pelo front-end com `VUE_APP_API_URL`.
 
-### Patrocinador
+Os patrocinadores e especialistas de exemplo ligam-se aos animais existentes pelo nome (por exemplo, "leão" corresponde a "Leão-africano"). Todos os nomes, e-mails e endereços de exemplo são fictícios e usam o domínio reservado `.example`.
 
-```json
-{
-  "name": "Fundação Mar Azul",
-  "type": "nonprofit",
-  "level": "silver",
-  "animals": ["<id do animal>"],
-  "start_date": "2026-11-01",
-  "email": "contacto@marazul.example",
-  "website": "https://marazul.example",
-  "logo": "",
-  "message": "Protegemos rios e zonas húmidas."
-}
-```
+## Explorar a API
 
-| Campo | Regra |
+A API pode ser consultada de três formas, todas com JSON:
+
+| Forma | Como usar |
 | --- | --- |
-| `name` | Obrigatório, até 80 caracteres |
-| `type` | `company`, `nonprofit` ou `individual` |
-| `level` | `bronze`, `silver` ou `gold` |
-| `animals` | Pelo menos um identificador de um animal existente |
-| `start_date` | Data (ISO 8601) |
-| `email` | E-mail válido e único |
-| `website`, `logo` | Opcionais; URL |
-| `message` | Opcional, até 300 caracteres |
-
-### Especialista
-
-```json
-{
-  "name": "Helena Cossa",
-  "title": "phd",
-  "specialty": "Conservação",
-  "scope": "group",
-  "group": "mamífero",
-  "animals": [],
-  "institution": "Universidade de exemplo",
-  "country": "Moçambique",
-  "email": "helena.cossa@ue.example",
-  "profile": "",
-  "photo": "",
-  "biography": ""
-}
-```
-
-| Campo | Regra |
-| --- | --- |
-| `name` | Obrigatório, até 80 caracteres |
-| `title` | `bachelor`, `master` ou `phd` |
-| `specialty`, `institution` | Obrigatórios |
-| `scope` | `group` (todo o grupo) ou `animals` (animais específicos) |
-| `group` | Obrigatório só com `scope = "group"`; tem de ser um grupo que exista nos animais |
-| `animals` | Obrigatório só com `scope = "animals"`: pelo menos um animal existente |
-| `email` | E-mail válido e único |
-| `country` | Opcional |
-| `profile`, `photo` | Opcionais; URL |
-| `biography` | Opcional, até 400 caracteres |
-
-Com `scope = "group"`, a lista `animals` tem de vir vazia; com `scope = "animals"`, o `group` tem de vir vazio. Um especialista fica ligado ao grupo ou aos animais, nunca aos dois.
-
-## Decisões de implementação
-
-| Decisão | Concretização |
-| --- | --- |
-| Âmbito do especialista | Campo `scope`. A validação condicional fica nas regras do express-validator da rota (`.if(body("scope").equals(...))`), partilhadas pelo POST e pelo PUT |
-| PUT com o registo completo | O cliente envia todos os campos; o servidor valida-os com as mesmas regras do POST e grava com `findOneAndUpdate`. Os campos opcionais ausentes são removidos (`$unset`). A resposta é 200 com o registo atualizado |
-| Especialistas de um animal | Uma só consulta: `$or` entre `{ scope: "group", group: <grupo do animal> }` e `{ scope: "animals", animals: <id do animal> }`. Um animal registado mais tarde num grupo fica logo associado aos especialistas desse grupo |
-| Grupos | O formulário de especialista apresenta os grupos que existem nos animais, e a API só aceita esses valores; assim, o valor gravado coincide sempre com o campo `group` dos animais |
-| Campos aceites | O controlador grava apenas os campos do modelo; `_id`, `__v` e outros campos enviados pelo cliente são ignorados |
-| Filtros nas listas | Só se aceitam valores de texto nos filtros da *query string*, para impedir operadores como `level[$ne]=x` |
-| Código 400 | Dados inválidos devolvem 400 (as rotas do livro usam 406) |
-| Mensagens | Cada resposta usa uma cópia da mensagem (`{ ...mensagem, body }`), sem alterar o objeto partilhado do módulo de mensagens |
-| Remoção de um animal | Ao remover um animal, o seu identificador sai das listas `animals` dos patrocinadores e especialistas |
-| Valores e etiquetas | A API guarda códigos em inglês (`gold`, `phd`); o front-end mostra as etiquetas em português (`src/labels.js`) |
-
-## Alterações ao código original
-
-| Ficheiro | Alteração | Motivo |
-| --- | --- | --- |
-| `back-end/config/config.js` | URI da base de dados local e credenciais de e-mail lidas de variáveis de ambiente (`MONGODB_URI`, `EMAIL_USER`, `EMAIL_PASS`) | O repositório é público e não deve conter palavras-passe |
-| `back-end/controllers/auth.controller.js` | `checkAdmin`; token mal formado devolve 401 | Proteção das operações de escrita; antes, um token mal formado provocava um erro 500 |
-| `back-end/routes/animal.routes.js`, `animal.controller.js`, `init/router.js` | Rotas novas e limpeza das ligações ao remover um animal | Integração das novas entidades |
-| `front-end/src/api/config.js` | `API_URL` passa a `http://localhost:8080` (ou `VUE_APP_API_URL`) | O servidor original no Heroku já não está disponível |
-| `front-end/vue.config.js` | Substituição do algoritmo `md4` por `sha256` e porta 8081 | O Node 17+ não suporta `md4` por omissão (erro `ERR_OSSL_EVP_UNSUPPORTED`) |
-| `front-end/src/store/auth/auth.module.js` | O token e o perfil são gravados com as chaves que o estado inicial lê (`user_token`, `user_profile`) | Antes, a sessão perdia-se ao recarregar a página |
-| `front-end/public/index.html` | Caminho absoluto para `css/animalec.css` | Em rotas como `/admin/sponsors`, o caminho relativo deixava a página sem estilos ao recarregar |
-| `front-end/src/views/Admin.vue`, `AdminOptionBox.vue`, `views/animals/ListAnimals.vue`, `views/Animal.vue` | Cartões, contagens e secções novas | Integração das novas entidades |
-
-## Testes realizados
-
-- `npm run api-test`: 31 pedidos com fetch, incluindo os casos de erro (400, 401, 404, 409); todos devolvem o código esperado;
-- coleção Postman, executada com o Newman: 20 pedidos e 22 asserções, sem falhas, em duas execuções seguidas;
-- percursos no navegador: entrar como administrador, adicionar, editar (também depois de recarregar a página), ver e remover patrocinadores e especialistas; formulário vazio; e-mail repetido; filtro por grupo; ficha de um animal na gestão de animais e na página pública;
-- utilizador do tipo `user`: consegue consultar, mas criar devolve 403.
+| `fetch` nativo | `npm run api-test` (em `back-end`): 31 pedidos, incluindo os casos de erro, com o código obtido e o esperado. A aplicação Vue usa também `fetch` |
+| Biblioteca axios | `npm run api-axios`: as mesmas consultas com axios, que converte o JSON automaticamente e trata os códigos 4xx no `catch` |
+| Postman | Importar `postman/MiniProj2.postman_collection.json` e correr os pedidos pela ordem: o login guarda o token e a listagem de animais guarda o primeiro animal, usados nos pedidos seguintes. A coleção inclui testes para cada código esperado |
 
 ## Créditos
 
-- Código original do Animalec: Queirós, R., & Portela, F. (2020). *Desenvolvimento Avançado para a Web: Do front-end ao back-end*. FCA. Repositório de referência: [github.com/josthelvish/Animalec](https://github.com/josthelvish/Animalec) (commit "original fca code").
+- Código base do Animalec: Queirós, R., & Portela, F. (2020). *Desenvolvimento Avançado para a Web: Do front-end ao back-end*. FCA. Repositório de referência: [github.com/josthelvish/Animalec](https://github.com/josthelvish/Animalec).
 - Planeamento das novas entidades: Tarefa 3.1 b), [github.com/ernestobule-rgb/Tarefa_3.1b](https://github.com/ernestobule-rgb/Tarefa_3.1b).
-- Os patrocinadores, especialistas, e-mails e endereços dos dados de exemplo são fictícios (domínio reservado `.example`).
