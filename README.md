@@ -51,13 +51,6 @@ A página pública de cada animal (`/animals/:animalId`) passa a ter duas secç�
 
 ## Modelo de dados
 
-```mermaid
-erDiagram
-    SPONSOR }o--|{ ANIMAL : "apoia (animals)"
-    EXPERT }o--o{ ANIMAL : "acompanha (scope = animals)"
-    EXPERT }o..o{ ANIMAL : "acompanha todo o grupo (scope = group)"
-```
-
 Um patrocinador apoia um ou mais animais, e um animal pode ter vários patrocinadores (relação N:N). Um especialista liga-se aos animais de uma de duas formas, consoante o **âmbito** (`scope`):
 
 - **`group`:** acompanha todos os animais de um grupo, incluindo os que venham a ser registados mais tarde;
